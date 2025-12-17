@@ -1,0 +1,422 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.calculator-super {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px 0;
+}
+
+.calc-card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 20px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+    backdrop-filter: blur(20px);
+}
+
+.price-display {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: white;
+    padding: 8px 15px;
+    border-radius: 15px;
+    font-weight: bold;
+    font-size: 0.9em;
+}
+
+.section-header {
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+    color: white;
+    padding: 15px;
+    border-radius: 15px;
+    margin: 20px 0 15px 0;
+    text-align: center;
+    font-weight: bold;
+}
+
+.result-super {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-radius: 20px;
+    padding: 30px;
+    margin-top: 20px;
+}
+
+.toggle-section {
+    background: #f8f9fa;
+    border: 2px dashed #dee2e6;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 15px 0;
+}
+
+.price-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.price-item {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="calculator-super">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h1 class="text-white display-4">
+                    <i class="fas fa-calculator"></i> {{ titulo }}
+                    <small class="d-block text-white-50 mt-2">Precios Reales Actualizados - Incluye Materiales, Herramientas, Terrenos</small>
+                </h1>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Calculadora Principal -->
+            <div class="col-lg-8">
+                <div class="calc-card">
+                    <h2><i class="fas fa-home"></i> Calculadora Super Avanzada</h2>
+                    <form id="calculatorSuperForm">
+                        {% csrf_token %}
+                        
+                        <!-- Datos Básicos -->
+                        <div class="section-header">
+                            <i class="fas fa-info-circle"></i> DATOS BÁSICOS DE CONSTRUCCIÓN
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label"><strong>Tipo de Construcción</strong></label>
+                                <select class="form-control form-control-lg" name="tipo_construccion" required>
+                                    <option value="">Seleccionar tipo...</option>
+                                    {% for valor, nombre in tipos_construccion %}
+                                    <option value="{{ valor }}">{{ nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label"><strong>Metros Cuadrados de Construcción</strong></label>
+                                <input type="number" class="form-control form-control-lg" name="metros_cuadrados" 
+                                       placeholder="Ej: 120" min="20" max="2000" step="0.1" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label"><strong>Departamento</strong></label>
+                                <select class="form-control form-control-lg" name="departamento" required>
+                                    <option value="">Seleccionar departamento...</option>
+                                    {% for depto in departamentos %}
+                                    <option value="{{ depto }}">{{ depto|title }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label"><strong>Calidad de Construcción</strong></label>
+                                <select class="form-control form-control-lg" name="calidad" required>
+                                    <option value="basica">Básica (-20%) - Materiales económicos</option>
+                                    <option value="media" selected>Media (Estándar) - Materiales de calidad</option>
+                                    <option value="premium">Premium (+40%) - Materiales de lujo</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Terreno -->
+                        <div class="section-header">
+                            <i class="fas fa-map-marked-alt"></i> TERRENO (OPCIONAL)
+                        </div>
+                        
+                        <div class="toggle-section">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="incluir_terreno" name="incluir_terreno">
+                                <label class="form-check-label" for="incluir_terreno">
+                                    <strong>Incluir costo de terreno en el presupuesto</strong>
+                                </label>
+                            </div>
+                            
+                            <div id="terreno_options" style="display: none;">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Metros Cuadrados del Terreno</label>
+                                        <input type="number" class="form-control" name="metros_terreno" 
+                                               placeholder="Ej: 300" min="100" max="10000">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Zona del Terreno</label>
+                                        <select class="form-control" name="zona_terreno">
+                                            {% for valor, nombre in zonas_terreno %}
+                                            <option value="{{ valor }}">{{ nombre }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Extras -->
+                        <div class="section-header">
+                            <i class="fas fa-plus-circle"></i> EXTRAS Y COMPLEMENTOS
+                        </div>
+                        
+                        <div class="toggle-section">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="incluir_piscina" name="incluir_piscina">
+                                        <label class="form-check-label" for="incluir_piscina">
+                                            <strong>Piscina 6x3m</strong><br>
+                                            <small class="text-muted">+Gs. 45.000.000</small>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="incluir_quincho" name="incluir_quincho">
+                                        <label class="form-check-label" for="incluir_quincho">
+                                            <strong>Quincho 4x6m</strong><br>
+                                            <small class="text-muted">+Gs. 25.000.000</small>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="incluir_garage" name="incluir_garage">
+                                        <label class="form-check-label" for="incluir_garage">
+                                            <strong>Garage 2 autos</strong><br>
+                                            <small class="text-muted">+Gs. 18.000.000</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-lg" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 25px; padding: 15px 50px;">
+                                <i class="fas fa-magic"></i> CALCULAR PRESUPUESTO COMPLETO
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Resultados -->
+                <div id="resultados" class="result-super" style="display: none;">
+                    <h3><i class="fas fa-chart-bar"></i> PRESUPUESTO DETALLADO</h3>
+                    <div id="resultado-contenido"></div>
+                </div>
+            </div>
+            
+            <!-- Precios de Referencia -->
+            <div class="col-lg-4">
+                <!-- Materiales -->
+                <div class="calc-card">
+                    <h4><i class="fas fa-bricks"></i> Materiales 2025</h4>
+                    <div class="price-grid">
+                        <div class="price-item">
+                            <span>Cemento Portland 50kg</span>
+                            <span class="price-display">Gs. 52.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Hierro 12mm (kg)</span>
+                            <span class="price-display">Gs. 10.200</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Ladrillo común</span>
+                            <span class="price-display">Gs. 950</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Arena fina (m³)</span>
+                            <span class="price-display">Gs. 195.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Cerámica 30x30 (m²)</span>
+                            <span class="price-display">Gs. 95.000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mano de Obra -->
+                <div class="calc-card">
+                    <h4><i class="fas fa-users"></i> Mano de Obra 2025</h4>
+                    <div class="price-grid">
+                        <div class="price-item">
+                            <span>Maestro Mayor (día)</span>
+                            <span class="price-display">Gs. 220.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Oficial Albañil (día)</span>
+                            <span class="price-display">Gs. 180.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Electricista (día)</span>
+                            <span class="price-display">Gs. 200.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Plomero (día)</span>
+                            <span class="price-display">Gs. 190.000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Terrenos -->
+                <div class="calc-card">
+                    <h4><i class="fas fa-map-marker-alt"></i> Terrenos 2025 (m²)</h4>
+                    <div class="price-grid">
+                        <div class="price-item">
+                            <span>Asunción Centro</span>
+                            <span class="price-display">Gs. 8.500.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>San Lorenzo</span>
+                            <span class="price-display">Gs. 2.800.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Luque</span>
+                            <span class="price-display">Gs. 3.200.000</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Interior Rural</span>
+                            <span class="price-display">Gs. 850.000</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Toggle terreno options
+document.getElementById('incluir_terreno').addEventListener('change', function() {
+    const terrenoOptions = document.getElementById('terreno_options');
+    terrenoOptions.style.display = this.checked ? 'block' : 'none';
+});
+
+// Form submission
+document.getElementById('calculatorSuperForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('{% url "calculadora_presupuestos_paraguay" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            mostrarResultadosSuper(data.resultado);
+        } else {
+            alert('Error en el cálculo: ' + (data.error || 'Error desconocido'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error de conexión');
+    });
+});
+
+function mostrarResultadosSuper(resultado) {
+    const contenido = `
+        <div class="row">
+            <div class="col-md-6">
+                <h4><i class="fas fa-calculator"></i> RESUMEN FINANCIERO</h4>
+                <table class="table table-dark table-borderless">
+                    <tr>
+                        <td><strong>Construcción:</strong></td>
+                        <td class="text-right"><strong>Gs. ${resultado.subtotal_construccion.toLocaleString()}</strong></td>
+                    </tr>
+                    ${resultado.extras > 0 ? `
+                    <tr>
+                        <td>Extras (Piscina/Quincho/Garage):</td>
+                        <td class="text-right">Gs. ${resultado.extras.toLocaleString()}</td>
+                    </tr>` : ''}
+                    ${resultado.costo_terreno > 0 ? `
+                    <tr>
+                        <td>Terreno:</td>
+                        <td class="text-right">Gs. ${resultado.costo_terreno.toLocaleString()}</td>
+                    </tr>` : ''}
+                    <tr>
+                        <td>Subtotal:</td>
+                        <td class="text-right">Gs. ${resultado.subtotal_total.toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                        <td>IVA (10%):</td>
+                        <td class="text-right">Gs. ${resultado.iva.toLocaleString()}</td>
+                    </tr>
+                    <tr class="table-success">
+                        <td><strong>TOTAL FINAL:</strong></td>
+                        <td class="text-right"><strong>Gs. ${resultado.total_final.toLocaleString()}</strong></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h4><i class="fas fa-chart-pie"></i> DESGLOSE DETALLADO</h4>
+                <div class="mb-2">
+                    <strong>Materiales (58%):</strong> Gs. ${resultado.desglose.materiales.toLocaleString()}
+                </div>
+                <div class="mb-2">
+                    <strong>Mano de Obra (28%):</strong> Gs. ${resultado.desglose.mano_obra.toLocaleString()}
+                </div>
+                <div class="mb-2">
+                    <strong>Herramientas/Equipos (6%):</strong> Gs. ${resultado.desglose.herramientas_equipos.toLocaleString()}
+                </div>
+                <div class="mb-2">
+                    <strong>Gastos Generales (4%):</strong> Gs. ${resultado.desglose.gastos_generales.toLocaleString()}
+                </div>
+                <div class="mb-2">
+                    <strong>Utilidad Constructor (4%):</strong> Gs. ${resultado.desglose.utilidad_constructor.toLocaleString()}
+                </div>
+            </div>
+        </div>
+        
+        <hr class="bg-white">
+        
+        <div class="row">
+            <div class="col-md-4 text-center">
+                <h5><i class="fas fa-ruler"></i> COSTO POR M²</h5>
+                <div class="h4">Gs. ${resultado.costo_m2_construccion.toLocaleString()}</div>
+                <small>Solo construcción</small>
+            </div>
+            <div class="col-md-4 text-center">
+                <h5><i class="fas fa-clock"></i> TIEMPO ESTIMADO</h5>
+                <div class="h4">${resultado.tiempo_construccion_meses} meses</div>
+                <small>Duración aproximada</small>
+            </div>
+            <div class="col-md-4 text-center">
+                <h5><i class="fas fa-users"></i> PERSONAL REQUERIDO</h5>
+                <div class="h4">${resultado.personal_requerido} personas</div>
+                <small>Equipo de trabajo</small>
+            </div>
+        </div>
+        
+        <div class="alert alert-light text-dark mt-4">
+            <i class="fas fa-info-circle"></i> 
+            <strong>Nota Importante:</strong> Este presupuesto incluye precios reales de Paraguay 2025 actualizados con inflación. 
+            Los costos pueden variar según proveedores específicos y condiciones del mercado.
+        </div>
+    `;
+    
+    document.getElementById('resultado-contenido').innerHTML = contenido;
+    document.getElementById('resultados').style.display = 'block';
+    document.getElementById('resultados').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+{% endblock %}

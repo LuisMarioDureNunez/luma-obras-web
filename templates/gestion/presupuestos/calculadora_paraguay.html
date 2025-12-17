@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.calculator-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    border-radius: 20px;
+    padding: 30px;
+    color: white;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+
+.form-control-lg {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.btn-calculate {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 15px 40px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.result-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    margin-top: 20px;
+}
+
+.price-tag {
+    background: #28a745;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.9em;
+}
+
+.department-factor {
+    background: #17a2b8;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 0.8em;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12 mb-4">
+            <h1 class="display-4">
+                <i class="fas fa-calculator"></i> {{ titulo }}
+                <small class="text-muted">Precios 2024</small>
+            </h1>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Calculadora -->
+        <div class="col-lg-8">
+            <div class="calculator-card">
+                <h2><i class="fas fa-home"></i> Calculadora de Presupuestos</h2>
+                <form id="calculatorForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tipo de Construcción</label>
+                            <select class="form-control form-control-lg" name="tipo_construccion" required>
+                                <option value="">Seleccionar tipo...</option>
+                                <option value="casa_familiar">Casa Familiar</option>
+                                <option value="edificio_comercial">Edificio Comercial</option>
+                                <option value="galpon_industrial">Galpón Industrial</option>
+                                <option value="remodelacion">Remodelación</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Metros Cuadrados</label>
+                            <input type="number" class="form-control form-control-lg" name="metros_cuadrados" 
+                                   placeholder="Ej: 120" min="1" step="0.1" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Departamento</label>
+                            <select class="form-control form-control-lg" name="departamento" required>
+                                <option value="">Seleccionar departamento...</option>
+                                {% for depto in departamentos %}
+                                <option value="{{ depto }}">{{ depto|title }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Calidad de Construcción</label>
+                            <select class="form-control form-control-lg" name="calidad" required>
+                                <option value="basica">Básica (-20%)</option>
+                                <option value="media" selected>Media (Estándar)</option>
+                                <option value="premium">Premium (+40%)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-calculate btn-lg">
+                            <i class="fas fa-magic"></i> Calcular Presupuesto
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Resultados -->
+            <div id="resultados" class="result-card" style="display: none;">
+                <h3><i class="fas fa-chart-bar"></i> Resultado del Presupuesto</h3>
+                <div id="resultado-contenido"></div>
+            </div>
+        </div>
+        
+        <!-- Precios Base -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4><i class="fas fa-tags"></i> Precios Base Paraguay 2024</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for item, precio in precios_base.items %}
+                        <div class="col-12 mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>{{ item|title }}</span>
+                                <span class="price-tag">Gs. {{ precio|floatformat:0 }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="fas fa-map-marker-alt"></i> Factores por Departamento</h5>
+                </div>
+                <div class="card-body">
+                    <small class="text-muted">Factores de ajuste de precios:</small>
+                    <ul class="list-unstyled mt-2">
+                        <li>Asunción <span class="department-factor">+15%</span></li>
+                        <li>Central <span class="department-factor">+10%</span></li>
+                        <li>Alto Paraná <span class="department-factor">+5%</span></li>
+                        <li>Itapúa <span class="department-factor">+2%</span></li>
+                        <li>Otros <span class="department-factor">-10%</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('calculatorForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('{% url "calculadora_presupuestos_paraguay" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            mostrarResultados(data.resultado);
+        } else {
+            alert('Error en el cálculo');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+});
+
+function mostrarResultados(resultado) {
+    const contenido = `
+        <div class="row">
+            <div class="col-md-6">
+                <h4 class="text-primary">Resumen Financiero</h4>
+                <table class="table table-borderless">
+                    <tr>
+                        <td>Subtotal:</td>
+                        <td class="text-right"><strong>Gs. ${resultado.subtotal.toLocaleString()}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>IVA (10%):</td>
+                        <td class="text-right">Gs. ${resultado.iva.toLocaleString()}</td>
+                    </tr>
+                    <tr class="table-success">
+                        <td><strong>Total:</strong></td>
+                        <td class="text-right"><strong>Gs. ${resultado.total.toLocaleString()}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Costo por m²:</td>
+                        <td class="text-right"><em>Gs. ${resultado.costo_m2.toLocaleString()}</em></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h4 class="text-success">Desglose de Costos</h4>
+                <div class="progress mb-2">
+                    <div class="progress-bar bg-primary" style="width: 60%">Materiales 60%</div>
+                </div>
+                <div class="progress mb-2">
+                    <div class="progress-bar bg-warning" style="width: 30%">Mano de Obra 30%</div>
+                </div>
+                <div class="progress mb-2">
+                    <div class="progress-bar bg-info" style="width: 5%">Equipos 5%</div>
+                </div>
+                <div class="progress mb-2">
+                    <div class="progress-bar bg-secondary" style="width: 5%">Gastos Generales 5%</div>
+                </div>
+            </div>
+        </div>
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle"></i> 
+            <strong>Nota:</strong> Este presupuesto es estimativo y puede variar según condiciones específicas del proyecto.
+        </div>
+    `;
+    
+    document.getElementById('resultado-contenido').innerHTML = contenido;
+    document.getElementById('resultados').style.display = 'block';
+    document.getElementById('resultados').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+{% endblock %}

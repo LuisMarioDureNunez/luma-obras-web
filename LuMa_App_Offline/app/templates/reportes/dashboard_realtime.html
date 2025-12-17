@@ -1,0 +1,449 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard Analytics en Tiempo Real{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/reportes_profesionales.css' %}">
+<style>
+    .realtime-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: #28a745;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+        margin-right: 5px;
+    }
+    
+    .metric-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #007bff;
+    }
+    
+    .metric-change {
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .metric-change.positive {
+        color: #28a745;
+    }
+    
+    .metric-change.negative {
+        color: #dc3545;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        height: 400px;
+    }
+    
+    .alert-item {
+        background: white;
+        border-left: 4px solid #ffc107;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        border-radius: 0 5px 5px 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .alert-item.warning {
+        border-left-color: #ffc107;
+    }
+    
+    .alert-item.danger {
+        border-left-color: #dc3545;
+    }
+    
+    .alert-item.info {
+        border-left-color: #17a2b8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>
+                    <span class="realtime-indicator"></span>
+                    Dashboard Analytics en Tiempo Real
+                </h2>
+                <div>
+                    <span id="last-update" class="text-muted me-3">Última actualización: --:--</span>
+                    <button class="btn btn-primary" onclick="requestUpdate()">
+                        <i class="fas fa-sync-alt"></i> Actualizar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Métricas Principales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Ventas Hoy</h6>
+                        <div class="metric-value" id="ventas-hoy">₲ 0</div>
+                        <div class="metric-change positive" id="ventas-change">+0%</div>
+                    </div>
+                    <i class="fas fa-chart-line fa-2x text-primary"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Pedidos Hoy</h6>
+                        <div class="metric-value" id="pedidos-hoy">0</div>
+                        <div class="metric-change positive" id="pedidos-change">+0</div>
+                    </div>
+                    <i class="fas fa-shopping-cart fa-2x text-success"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Usuarios Activos</h6>
+                        <div class="metric-value" id="usuarios-activos">0</div>
+                        <div class="metric-change" id="usuarios-change">--</div>
+                    </div>
+                    <i class="fas fa-users fa-2x text-info"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Stock Bajo</h6>
+                        <div class="metric-value" id="stock-bajo">0</div>
+                        <div class="metric-change" id="stock-change">productos</div>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="chart-container">
+                <h5 class="mb-3">Tendencia de Ventas (7 días)</h5>
+                <canvas id="ventasChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="chart-container">
+                <h5 class="mb-3">Productos Top</h5>
+                <canvas id="productosChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertas y Actividad -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="fas fa-bell"></i> Alertas del Sistema</h5>
+                </div>
+                <div class="card-body" id="alertas-container">
+                    <p class="text-muted">No hay alertas activas</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-activity"></i> Actividad Reciente</h5>
+                </div>
+                <div class="card-body" id="actividad-container">
+                    <p class="text-muted">Cargando actividad...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Configuración -->
+<div class="modal fade" id="configModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Configuración de Dashboard</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group mb-3">
+                    <label>Intervalo de Actualización</label>
+                    <select class="form-control" id="update-interval">
+                        <option value="30">30 segundos</option>
+                        <option value="60">1 minuto</option>
+                        <option value="300">5 minutos</option>
+                    </select>
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label>Notificaciones</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="notify-stock">
+                        <label class="form-check-label">Stock bajo</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="notify-ventas">
+                        <label class="form-check-label">Nuevas ventas</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="saveConfig()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+class RealtimeDashboard {
+    constructor() {
+        this.websocket = null;
+        this.charts = {};
+        this.updateInterval = 30000; // 30 segundos por defecto
+        this.initializeWebSocket();
+        this.initializeCharts();
+        this.loadConfig();
+    }
+    
+    initializeWebSocket() {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/analytics/`;
+        
+        this.websocket = new WebSocket(wsUrl);
+        
+        this.websocket.onopen = () => {
+            console.log('WebSocket conectado');
+            this.updateConnectionStatus(true);
+        };
+        
+        this.websocket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            this.handleWebSocketMessage(data);
+        };
+        
+        this.websocket.onclose = () => {
+            console.log('WebSocket desconectado');
+            this.updateConnectionStatus(false);
+            // Reconectar después de 5 segundos
+            setTimeout(() => this.initializeWebSocket(), 5000);
+        };
+        
+        this.websocket.onerror = (error) => {
+            console.error('Error WebSocket:', error);
+        };
+    }
+    
+    handleWebSocketMessage(data) {
+        if (data.type === 'analytics_update') {
+            this.updateDashboard(data.data);
+        } else if (data.type === 'error') {
+            console.error('Error del servidor:', data.message);
+        }
+    }
+    
+    updateDashboard(data) {
+        // Actualizar métricas principales
+        document.getElementById('ventas-hoy').textContent = `₲ ${data.ventas_hoy.total.toLocaleString()}`;
+        document.getElementById('pedidos-hoy').textContent = data.ventas_hoy.cantidad;
+        document.getElementById('usuarios-activos').textContent = data.usuarios_activos;
+        document.getElementById('stock-bajo').textContent = data.stock_bajo;
+        
+        // Actualizar gráfico de tendencias
+        this.updateVentasChart(data.tendencia_ventas);
+        
+        // Actualizar gráfico de productos
+        this.updateProductosChart(data.productos_top);
+        
+        // Actualizar alertas
+        this.updateAlertas(data.alertas);
+        
+        // Actualizar timestamp
+        document.getElementById('last-update').textContent = 
+            `Última actualización: ${new Date().toLocaleTimeString()}`;
+    }
+    
+    initializeCharts() {
+        // Gráfico de ventas
+        const ventasCtx = document.getElementById('ventasChart').getContext('2d');
+        this.charts.ventas = new Chart(ventasCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Ventas (₲)',
+                    data: [],
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₲ ' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gráfico de productos
+        const productosCtx = document.getElementById('productosChart').getContext('2d');
+        this.charts.productos = new Chart(productosCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    updateVentasChart(data) {
+        this.charts.ventas.data.labels = data.map(item => item.fecha);
+        this.charts.ventas.data.datasets[0].data = data.map(item => item.ventas);
+        this.charts.ventas.update();
+    }
+    
+    updateProductosChart(data) {
+        this.charts.productos.data.labels = data.map(item => item.producto__nombre);
+        this.charts.productos.data.datasets[0].data = data.map(item => item.cantidad);
+        this.charts.productos.update();
+    }
+    
+    updateAlertas(alertas) {
+        const container = document.getElementById('alertas-container');
+        
+        if (alertas.length === 0) {
+            container.innerHTML = '<p class="text-muted">No hay alertas activas</p>';
+            return;
+        }
+        
+        container.innerHTML = alertas.map(alerta => `
+            <div class="alert-item ${alerta.tipo}">
+                <i class="${alerta.icono} me-2"></i>
+                ${alerta.mensaje}
+            </div>
+        `).join('');
+    }
+    
+    updateConnectionStatus(connected) {
+        const indicator = document.querySelector('.realtime-indicator');
+        if (connected) {
+            indicator.style.background = '#28a745';
+            indicator.title = 'Conectado en tiempo real';
+        } else {
+            indicator.style.background = '#dc3545';
+            indicator.title = 'Desconectado';
+        }
+    }
+    
+    loadConfig() {
+        const config = localStorage.getItem('dashboard_config');
+        if (config) {
+            const settings = JSON.parse(config);
+            this.updateInterval = settings.updateInterval || 30000;
+        }
+    }
+    
+    saveConfig() {
+        const config = {
+            updateInterval: parseInt(document.getElementById('update-interval').value) * 1000,
+            notifyStock: document.getElementById('notify-stock').checked,
+            notifyVentas: document.getElementById('notify-ventas').checked
+        };
+        
+        localStorage.setItem('dashboard_config', JSON.stringify(config));
+        this.updateInterval = config.updateInterval;
+        
+        // Cerrar modal
+        bootstrap.Modal.getInstance(document.getElementById('configModal')).hide();
+    }
+}
+
+// Funciones globales
+function requestUpdate() {
+    if (dashboard.websocket && dashboard.websocket.readyState === WebSocket.OPEN) {
+        dashboard.websocket.send(JSON.stringify({action: 'request_update'}));
+    }
+}
+
+function saveConfig() {
+    dashboard.saveConfig();
+}
+
+// Inicializar dashboard
+let dashboard;
+document.addEventListener('DOMContentLoaded', function() {
+    dashboard = new RealtimeDashboard();
+});
+</script>
+{% endblock %}

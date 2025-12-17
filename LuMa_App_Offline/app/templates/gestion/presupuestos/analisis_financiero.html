@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.financial-dashboard {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px 0;
+}
+
+.metric-card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    backdrop-filter: blur(10px);
+}
+
+.chart-container {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.kpi-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.trend-positive { color: #28a745; }
+.trend-negative { color: #dc3545; }
+.trend-neutral { color: #ffc107; }
+
+.projection-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.indicator-gauge {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: conic-gradient(#28a745 0deg 180deg, #ffc107 180deg 270deg, #dc3545 270deg 360deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.indicator-value {
+    background: white;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #333;
+}
+
+.cashflow-bar {
+    height: 40px;
+    border-radius: 20px;
+    background: #e9ecef;
+    overflow: hidden;
+    position: relative;
+    margin: 10px 0;
+}
+
+.cashflow-positive {
+    background: linear-gradient(90deg, #28a745, #20c997);
+    height: 100%;
+    border-radius: 20px;
+}
+
+.cashflow-negative {
+    background: linear-gradient(90deg, #dc3545, #e83e8c);
+    height: 100%;
+    border-radius: 20px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="financial-dashboard">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-white display-4">
+                    <i class="fas fa-chart-line"></i> {{ titulo }}
+                </h1>
+                <p class="text-white-50">Análisis completo con proyecciones inteligentes</p>
+            </div>
+        </div>
+
+        <!-- Indicadores Clave -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="metric-card text-center">
+                    <div class="indicator-gauge mx-auto mb-3">
+                        <div class="indicator-value">
+                            {{ indicadores.roi_promedio }}%
+                        </div>
+                    </div>
+                    <h6>ROI Promedio</h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="metric-card text-center">
+                    <div class="kpi-value trend-positive">{{ indicadores.margen_bruto }}%</div>
+                    <h6>Margen Bruto</h6>
+                    <small class="text-success"><i class="fas fa-arrow-up"></i> +2.3% vs mes anterior</small>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="metric-card text-center">
+                    <div class="kpi-value">Gs. {{ indicadores.punto_equilibrio|floatformat:0 }}</div>
+                    <h6>Punto de Equilibrio</h6>
+                    <small class="text-muted">Mensual</small>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="metric-card text-center">
+                    <div class="kpi-value trend-positive">{{ indicadores.liquidez_actual }}</div>
+                    <h6>Ratio de Liquidez</h6>
+                    <small class="text-success">Saludable</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Flujo de Caja -->
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <h4><i class="fas fa-money-bill-wave"></i> Flujo de Caja Mensual</h4>
+                    <div class="mt-4">
+                        {% for mes, datos in flujo_caja_mensual.items %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ mes }}</strong>
+                                <span class="{% if datos.neto > 0 %}trend-positive{% else %}trend-negative{% endif %}">
+                                    Gs. {{ datos.neto|floatformat:0 }}
+                                </span>
+                            </div>
+                            <div class="cashflow-bar">
+                                {% if datos.neto > 0 %}
+                                    <div class="cashflow-positive" style="width: 80%"></div>
+                                {% else %}
+                                    <div class="cashflow-negative" style="width: 60%"></div>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">
+                                Ingresos: Gs. {{ datos.ingresos|floatformat:0 }} | 
+                                Egresos: Gs. {{ datos.egresos|floatformat:0 }}
+                            </small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rentabilidad por Tipo -->
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <h4><i class="fas fa-chart-pie"></i> Rentabilidad por Tipo de Obra</h4>
+                    <canvas id="rentabilidadChart" width="400" height="300"></canvas>
+                    <div class="mt-3">
+                        {% for tipo, datos in rentabilidad_tipos.items %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>{{ tipo|title }}</span>
+                            <div>
+                                <span class="badge badge-primary">{{ datos.cantidad_obras }} obras</span>
+                                <span class="badge {% if datos.rentabilidad > 15 %}badge-success{% elif datos.rentabilidad > 5 %}badge-warning{% else %}badge-danger{% endif %}">
+                                    {{ datos.rentabilidad|floatformat:1 }}%
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Proyecciones -->
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="chart-container">
+                    <h4><i class="fas fa-crystal-ball"></i> Proyecciones Financieras (6 meses)</h4>
+                    <canvas id="proyeccionesChart" width="600" height="300"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="projection-card">
+                    <h5><i class="fas fa-rocket"></i> Proyecciones IA</h5>
+                    {% for proyeccion in proyecciones %}
+                    <div class="mb-3">
+                        <strong>{{ proyeccion.mes }}</strong>
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <small>Ingresos Proyectados</small>
+                                <div class="h6">Gs. {{ proyeccion.ingresos_proyectados|floatformat:0 }}</div>
+                            </div>
+                            <div class="col-12">
+                                <small>Utilidad Estimada</small>
+                                <div class="h6 text-warning">Gs. {{ proyeccion.utilidad_proyectada|floatformat:0 }}</div>
+                            </div>
+                        </div>
+                        {% if not forloop.last %}<hr>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Análisis Detallado -->
+        <div class="row">
+            <div class="col-12">
+                <div class="chart-container">
+                    <h4><i class="fas fa-microscope"></i> Análisis Detallado</h4>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h3 class="text-primary">{{ indicadores.endeudamiento }}%</h3>
+                                <p>Nivel de Endeudamiento</p>
+                                <small class="text-success">Dentro del rango óptimo</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h3 class="text-success">15.2%</h3>
+                                <p>Crecimiento Anual</p>
+                                <small class="text-success">Superando expectativas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h3 class="text-warning">8.5</h3>
+                                <p>Rotación de Inventario</p>
+                                <small class="text-muted">Veces por año</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h3 class="text-info">45 días</h3>
+                                <p>Ciclo de Cobro</p>
+                                <small class="text-info">Promedio del sector</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recomendaciones -->
+        <div class="row">
+            <div class="col-12">
+                <div class="chart-container">
+                    <h4><i class="fas fa-lightbulb"></i> Recomendaciones Estratégicas</h4>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="alert alert-success">
+                                <strong>Oportunidad:</strong> Incrementar inversión en obras comerciales por su alta rentabilidad ({{ rentabilidad_tipos.edificio_comercial.rentabilidad|floatformat:1 }}%).
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="alert alert-warning">
+                                <strong>Atención:</strong> Optimizar costos en remodelaciones para mejorar margen de utilidad.
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="alert alert-info">
+                                <strong>Estrategia:</strong> Diversificar cartera de clientes para reducir riesgo de concentración.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Gráfico de Rentabilidad
+const rentabilidadCtx = document.getElementById('rentabilidadChart').getContext('2d');
+const rentabilidadData = {
+    labels: [{% for tipo in rentabilidad_tipos.keys %}'{{ tipo|title }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+        data: [{% for datos in rentabilidad_tipos.values %}{{ datos.rentabilidad }}{% if not forloop.last %},{% endif %}{% endfor %}],
+        backgroundColor: ['#667eea', '#f093fb', '#f5576c', '#4facfe'],
+        borderWidth: 0
+    }]
+};
+
+new Chart(rentabilidadCtx, {
+    type: 'doughnut',
+    data: rentabilidadData,
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Gráfico de Proyecciones
+const proyeccionesCtx = document.getElementById('proyeccionesChart').getContext('2d');
+const proyeccionesData = {
+    labels: [{% for p in proyecciones %}'{{ p.mes }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+        label: 'Ingresos Proyectados',
+        data: [{% for p in proyecciones %}{{ p.ingresos_proyectados }}{% if not forloop.last %},{% endif %}{% endfor %}],
+        borderColor: '#667eea',
+        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+        tension: 0.4
+    }, {
+        label: 'Utilidad Proyectada',
+        data: [{% for p in proyecciones %}{{ p.utilidad_proyectada }}{% if not forloop.last %},{% endif %}{% endfor %}],
+        borderColor: '#f093fb',
+        backgroundColor: 'rgba(240, 147, 251, 0.1)',
+        tension: 0.4
+    }]
+};
+
+new Chart(proyeccionesCtx, {
+    type: 'line',
+    data: proyeccionesData,
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return 'Gs. ' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Actualización automática cada 5 minutos
+setInterval(function() {
+    console.log('Actualizando datos financieros...');
+    // Aquí iría la lógica de actualización AJAX
+}, 300000);
+</script>
+{% endblock %}

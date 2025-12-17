@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4">
+                <i class="fas fa-chart-line"></i> {{ titulo }}
+                <span class="badge badge-success">En Vivo</span>
+            </h1>
+        </div>
+    </div>
+
+    <!-- Métricas Principales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ obras_activas.count }}</h3>
+                    <p><i class="fas fa-building"></i> Obras Activas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ presupuestos_mes.count }}</h3>
+                    <p><i class="fas fa-calculator"></i> Presupuestos Este Mes</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3>Gs. {{ costos_materiales.valor_total|floatformat:0 }}</h3>
+                    <p><i class="fas fa-boxes"></i> Valor Inventario</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3>{{ predicciones.inflacion_construccion }}%</h3>
+                    <p><i class="fas fa-trending-up"></i> Inflación Construcción</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Análisis de Rentabilidad -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-pie"></i> Análisis de Rentabilidad por Obra</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Obra</th>
+                                    <th>Presupuesto</th>
+                                    <th>Costo Real</th>
+                                    <th>Rentabilidad</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in rentabilidad_obras %}
+                                <tr>
+                                    <td>{{ item.obra.nombre }}</td>
+                                    <td>Gs. {{ item.obra.presupuesto_asignado|floatformat:0 }}</td>
+                                    <td>Gs. {{ item.obra.costo_real|floatformat:0 }}</td>
+                                    <td>{{ item.rentabilidad|floatformat:1 }}%</td>
+                                    <td>
+                                        <span class="badge badge-{% if item.estado_financiero == 'positivo' %}success{% elif item.estado_financiero == 'neutro' %}warning{% else %}danger{% endif %}">
+                                            {{ item.estado_financiero|title }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Actualización en tiempo real cada 30 segundos
+setInterval(function() {
+    location.reload();
+}, 30000);
+</script>
+{% endblock %}

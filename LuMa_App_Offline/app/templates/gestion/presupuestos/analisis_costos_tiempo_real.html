@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.metric-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 15px;
+    padding: 20px;
+    color: white;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+.real-time-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background: #00ff00;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.rentabilidad-positivo { color: #28a745; }
+.rentabilidad-neutro { color: #ffc107; }
+.rentabilidad-negativo { color: #dc3545; }
+
+.chart-container {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4">
+                <i class="fas fa-chart-line"></i> {{ titulo }}
+                <span class="real-time-indicator"></span>
+                <small class="text-muted">En Vivo</small>
+            </h1>
+        </div>
+    </div>
+
+    <!-- Métricas Principales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="metric-card">
+                <h3>{{ obras_activas.count }}</h3>
+                <p><i class="fas fa-building"></i> Obras Activas</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <h3>{{ presupuestos_mes.count }}</h3>
+                <p><i class="fas fa-calculator"></i> Presupuestos Este Mes</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <h3>Gs. {{ costos_materiales.valor_total|floatformat:0|add_dots }}</h3>
+                <p><i class="fas fa-boxes"></i> Valor Inventario</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <h3>{{ predicciones.inflacion_construccion }}%</h3>
+                <p><i class="fas fa-trending-up"></i> Inflación Construcción</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Análisis de Rentabilidad -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="chart-container">
+                <h3><i class="fas fa-chart-pie"></i> Análisis de Rentabilidad por Obra</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Obra</th>
+                                <th>Presupuesto</th>
+                                <th>Costo Real</th>
+                                <th>Rentabilidad</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in rentabilidad_obras %}
+                            <tr>
+                                <td>{{ item.obra.nombre }}</td>
+                                <td>Gs. {{ item.obra.presupuesto_asignado|floatformat:0|add_dots }}</td>
+                                <td>Gs. {{ item.obra.costo_real|floatformat:0|add_dots }}</td>
+                                <td class="rentabilidad-{{ item.estado_financiero }}">
+                                    {{ item.rentabilidad|floatformat:1 }}%
+                                </td>
+                                <td>
+                                    <span class="badge badge-{{ item.estado_financiero }}">
+                                        {{ item.estado_financiero|title }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Predicciones -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="chart-container">
+                <h4><i class="fas fa-crystal-ball"></i> Predicciones de Costos</h4>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Costo Promedio m²</span>
+                        <strong>Gs. {{ predicciones.costo_promedio_m2|floatformat:0|add_dots }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Incremento Mensual</span>
+                        <strong class="text-warning">+{{ predicciones.incremento_mensual }}%</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Inflación Construcción</span>
+                        <strong class="text-danger">{{ predicciones.inflacion_construccion }}%</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="chart-container">
+                <h4><i class="fas fa-exclamation-triangle"></i> Alertas de Costos</h4>
+                <div class="alert alert-warning">
+                    <strong>Atención:</strong> Los precios del cemento han aumentado 5% esta semana.
+                </div>
+                <div class="alert alert-info">
+                    <strong>Oportunidad:</strong> Descuento del 10% en hierro hasta fin de mes.
+                </div>
+                <div class="alert alert-success">
+                    <strong>Buenas noticias:</strong> Nuevo proveedor con precios competitivos disponible.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Actualización en tiempo real cada 30 segundos
+setInterval(function() {
+    // Aquí iría la lógica de actualización AJAX
+    console.log('Actualizando datos en tiempo real...');
+}, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.executive-dashboard {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px 0;
+}
+
+.kpi-card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    backdrop-filter: blur(10px);
+    transition: transform 0.3s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-5px);
+}
+
+.kpi-value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.kpi-label {
+    color: #6c757d;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.alert-card {
+    background: white;
+    border-left: 5px solid;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.alert-alta { border-left-color: #dc3545; }
+.alert-media { border-left-color: #ffc107; }
+.alert-baja { border-left-color: #28a745; }
+
+.trend-chart {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+.real-time-badge {
+    background: #28a745;
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    animation: pulse 2s infinite;
+}
+
+.prediction-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 20px;
+}
+
+.metric-icon {
+    font-size: 2rem;
+    color: #667eea;
+    margin-bottom: 10px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="executive-dashboard">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 class="text-white display-4">
+                        <i class="fas fa-tachometer-alt"></i> {{ titulo }}
+                    </h1>
+                    <div class="real-time-badge">
+                        <i class="fas fa-circle"></i> EN VIVO
+                    </div>
+                </div>
+                <p class="text-white-50">Última actualización: {{ ultima_actualizacion|date:"d/m/Y H:i:s" }}</p>
+            </div>
+        </div>
+
+        <!-- KPIs Principales -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="metric-icon">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="kpi-value">{{ kpis_tiempo_real.obras_activas }}</div>
+                    <div class="kpi-label">Obras Activas</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="metric-icon">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <div class="kpi-value">{{ kpis_tiempo_real.presupuestos_pendientes }}</div>
+                    <div class="kpi-label">Presupuestos Pendientes</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="metric-icon">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div class="kpi-value">{{ kpis_tiempo_real.ingresos_mes|floatformat:0 }}</div>
+                    <div class="kpi-label">Ingresos Mes (Gs)</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="metric-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="kpi-value">{{ kpis_tiempo_real.eficiencia_promedio }}%</div>
+                    <div class="kpi-label">Eficiencia Promedio</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Métricas Secundarias -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="kpi-value text-success">{{ kpis_tiempo_real.obras_completadas_mes }}</div>
+                    <div class="kpi-label">Obras Completadas</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="kpi-value text-warning">{{ kpis_tiempo_real.satisfaccion_cliente }}</div>
+                    <div class="kpi-label">Satisfacción Cliente</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="kpi-value text-info">{{ kpis_tiempo_real.margen_utilidad }}%</div>
+                    <div class="kpi-label">Margen Utilidad</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="kpi-card text-center">
+                    <div class="kpi-value text-primary">+{{ kpis_tiempo_real.crecimiento_mensual }}%</div>
+                    <div class="kpi-label">Crecimiento Mensual</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Alertas Críticas -->
+            <div class="col-lg-4">
+                <div class="trend-chart">
+                    <h4><i class="fas fa-exclamation-triangle text-warning"></i> Alertas Críticas</h4>
+                    <div class="alerts-container" style="max-height: 400px; overflow-y: auto;">
+                        {% for alerta in alertas_criticas %}
+                        <div class="alert-card alert-{{ alerta.prioridad }}">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ alerta.tipo|title }}</strong>
+                                    <p class="mb-1">{{ alerta.mensaje }}</p>
+                                    <small class="text-muted">Acción: {{ alerta.accion }}</small>
+                                </div>
+                                <div>
+                                    {% if alerta.prioridad == 'alta' %}
+                                        <i class="fas fa-exclamation-circle text-danger"></i>
+                                    {% elif alerta.prioridad == 'media' %}
+                                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                                    {% else %}
+                                        <i class="fas fa-info-circle text-info"></i>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> No hay alertas críticas en este momento.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Tendencias -->
+            <div class="col-lg-4">
+                <div class="trend-chart">
+                    <h4><i class="fas fa-chart-area text-primary"></i> Tendencias</h4>
+                    <canvas id="trendsChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+
+            <!-- Predicciones IA -->
+            <div class="col-lg-4">
+                <div class="prediction-card">
+                    <h4><i class="fas fa-robot"></i> Predicciones IA</h4>
+                    <div class="mb-3">
+                        <strong>Ingresos Próximo Mes:</strong>
+                        <div class="h5">Gs. {{ predicciones_ia.ingresos_proximo_mes|floatformat:0 }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Obras a Completar:</strong>
+                        <div class="h5">{{ predicciones_ia.obras_a_completar }} obras</div>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Probabilidad Nuevos Clientes:</strong>
+                        <div class="h5">{{ predicciones_ia.probabilidad_nuevos_clientes }}%</div>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Riesgo de Retrasos:</strong>
+                        <div class="h5 text-warning">{{ predicciones_ia.riesgo_retrasos }}%</div>
+                    </div>
+                    <hr>
+                    <div class="alert alert-light">
+                        <strong>Recomendación:</strong>
+                        <p class="mb-0">{{ predicciones_ia.recomendacion_principal }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Performers -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="trend-chart">
+                    <h4><i class="fas fa-trophy text-warning"></i> Top Performers del Mes</h4>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-building text-primary" style="font-size: 2rem;"></i>
+                                <h5>Mejor Obra</h5>
+                                <p>{{ top_performers.mejor_obra_mes.nombre|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-user text-success" style="font-size: 2rem;"></i>
+                                <h5>Cliente Más Activo</h5>
+                                <p>{{ top_performers.cliente_mas_activo.get_full_name|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-boxes text-info" style="font-size: 2rem;"></i>
+                                <h5>Material Más Usado</h5>
+                                <p>{{ top_performers.material_mas_usado.nombre|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Gráfico de tendencias
+const ctx = document.getElementById('trendsChart').getContext('2d');
+const trendsChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+        datasets: [{
+            label: 'Ingresos (Millones Gs)',
+            data: {{ tendencias.ingresos_ultimos_6_meses|safe }},
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            tension: 0.4
+        }, {
+            label: 'Obras Completadas',
+            data: {{ tendencias.obras_completadas_ultimos_6_meses|safe }},
+            borderColor: '#f093fb',
+            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+            tension: 0.4,
+            yAxisID: 'y1'
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                grid: {
+                    drawOnChartArea: false,
+                },
+            }
+        }
+    }
+});
+
+// Actualización automática cada 60 segundos
+setInterval(function() {
+    fetch('{% url "api_datos_tiempo_real_presupuestos" %}')
+        .then(response => response.json())
+        .then(data => {
+            // Actualizar KPIs
+            console.log('Datos actualizados:', data);
+            // Aquí se actualizarían los valores en tiempo real
+        })
+        .catch(error => console.error('Error:', error));
+}, 60000);
+</script>
+{% endblock %}

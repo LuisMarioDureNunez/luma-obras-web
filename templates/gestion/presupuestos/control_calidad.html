@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.quality-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+.certification-badge {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1.5rem;
+    color: white;
+}
+
+.cert-a { background: linear-gradient(135deg, #28a745, #20c997); }
+.cert-b { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+.cert-c { background: linear-gradient(135deg, #dc3545, #e83e8c); }
+
+.parameter-meter {
+    background: #e9ecef;
+    height: 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+}
+
+.meter-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.8s ease;
+}
+
+.meter-optimal { background: linear-gradient(90deg, #28a745, #20c997); }
+.meter-minimum { background: linear-gradient(90deg, #ffc107, #fd7e14); }
+.meter-below { background: linear-gradient(90deg, #dc3545, #e83e8c); }
+
+.standard-card {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-radius: 15px;
+    padding: 20px;
+}
+
+.inspection-timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.inspection-timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.inspection-item {
+    position: relative;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+}
+
+.inspection-item::before {
+    content: '';
+    position: absolute;
+    left: -23px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    background: #28a745;
+    border-radius: 50%;
+    border: 3px solid white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4">
+                <i class="fas fa-award"></i> {{ titulo }}
+                <small class="text-muted">Normativas Paraguay</small>
+            </h1>
+        </div>
+    </div>
+
+    <!-- Estadísticas de Calidad -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.obras_certificadas_a }}</h3>
+                    <p><i class="fas fa-medal"></i> Certificación A</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.obras_certificadas_b }}</h3>
+                    <p><i class="fas fa-certificate"></i> Certificación B</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.obras_certificadas_c }}</h3>
+                    <p><i class="fas fa-exclamation-triangle"></i> Certificación C</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.promedio_score|floatformat:1 }}</h3>
+                    <p><i class="fas fa-chart-line"></i> Score Promedio</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Controles de Calidad -->
+        <div class="col-lg-8">
+            <h3><i class="fas fa-clipboard-check"></i> Inspecciones de Calidad</h3>
+            
+            {% for control in controles_calidad %}
+            <div class="quality-card">
+                <div class="row">
+                    <div class="col-md-2 text-center">
+                        <div class="certification-badge cert-{{ control.certificacion|lower }}">
+                            {{ control.certificacion }}
+                        </div>
+                        <small class="text-muted">Certificación</small>
+                        <div class="mt-2">
+                            <strong>{{ control.score_calidad }}/100</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-10">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5>{{ control.obra.nombre }}</h5>
+                                <p class="text-muted">
+                                    <i class="fas fa-user"></i> Inspector: {{ control.inspector }}
+                                    <span class="ml-3">
+                                        <i class="fas fa-calendar"></i> {{ control.fecha_inspeccion|date:"d/m/Y" }}
+                                    </span>
+                                </p>
+                                <p class="mb-2">{{ control.observaciones }}</p>
+                            </div>
+                            <div class="col-md-4 text-right">
+                                <span class="badge badge-success badge-lg">{{ control.estado_general|title }}</span>
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="toggleDetails('{{ control.obra.id }}')">
+                                        <i class="fas fa-eye"></i> Ver Detalles
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Detalles de Parámetros (Oculto por defecto) -->
+                        <div id="details-{{ control.obra.id }}" class="mt-3" style="display: none;">
+                            <h6><i class="fas fa-ruler"></i> Parámetros Evaluados</h6>
+                            <div class="row">
+                                {% for parametro, valor in control.resultados.items %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>{{ parametro|title }}</span>
+                                        <strong>{{ valor }}</strong>
+                                    </div>
+                                    <div class="parameter-meter mt-1">
+                                        {% with estandar=estandares_paraguay|get_item:parametro %}
+                                        {% if valor >= estandar.optimo %}
+                                            <div class="meter-fill meter-optimal" style="width: 100%"></div>
+                                        {% elif valor >= estandar.minimo %}
+                                            <div class="meter-fill meter-minimum" style="width: 75%"></div>
+                                        {% else %}
+                                            <div class="meter-fill meter-below" style="width: 40%"></div>
+                                        {% endif %}
+                                        {% endwith %}
+                                    </div>
+                                    <small class="text-muted">
+                                        Mín: {{ estandares_paraguay|get_item:parametro.minimo }} | 
+                                        Ópt: {{ estandares_paraguay|get_item:parametro.optimo }}
+                                    </small>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Estándares y Herramientas -->
+        <div class="col-lg-4">
+            <!-- Estándares Paraguay -->
+            <div class="standard-card">
+                <h5><i class="fas fa-flag"></i> Estándares Paraguay 2024</h5>
+                <div class="mt-3">
+                    {% for parametro, estandar in estandares_paraguay.items %}
+                    <div class="mb-3">
+                        <strong>{{ parametro|title }}</strong>
+                        <div class="d-flex justify-content-between">
+                            <small>Mín: {{ estandar.minimo }} {{ estandar.unidad }}</small>
+                            <small>Ópt: {{ estandar.optimo }} {{ estandar.unidad }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Herramientas de Control -->
+            <div class="card mt-3">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-tools"></i> Herramientas</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-outline-primary btn-block mb-2">
+                        <i class="fas fa-plus"></i> Nueva Inspección
+                    </button>
+                    <button class="btn btn-outline-success btn-block mb-2">
+                        <i class="fas fa-certificate"></i> Generar Certificado
+                    </button>
+                    <button class="btn btn-outline-info btn-block mb-2">
+                        <i class="fas fa-chart-bar"></i> Reporte de Calidad
+                    </button>
+                    <button class="btn btn-outline-warning btn-block">
+                        <i class="fas fa-file-export"></i> Exportar Datos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alertas de Calidad -->
+            <div class="card mt-3">
+                <div class="card-header bg-warning text-white">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Alertas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        <strong>Crítico:</strong> Obra "Residencial Norte" no cumple resistencia mínima de concreto.
+                    </div>
+                    <div class="alert alert-warning">
+                        <strong>Atención:</strong> 3 obras requieren re-inspección de impermeabilización.
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Info:</strong> Nueva normativa de calidad vigente desde enero 2024.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Próximas Inspecciones -->
+            <div class="card mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="fas fa-calendar-check"></i> Próximas Inspecciones</h5>
+                </div>
+                <div class="card-body">
+                    <div class="inspection-timeline">
+                        <div class="inspection-item">
+                            <strong>Edificio Central</strong>
+                            <br>
+                            <small class="text-muted">15/01/2024 - 09:00</small>
+                            <br>
+                            <span class="badge badge-primary">Estructural</span>
+                        </div>
+                        <div class="inspection-item">
+                            <strong>Casa Familiar Sur</strong>
+                            <br>
+                            <small class="text-muted">18/01/2024 - 14:00</small>
+                            <br>
+                            <span class="badge badge-success">Final</span>
+                        </div>
+                        <div class="inspection-item">
+                            <strong>Galpón Industrial</strong>
+                            <br>
+                            <small class="text-muted">22/01/2024 - 10:30</small>
+                            <br>
+                            <span class="badge badge-warning">Seguimiento</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDetails(obraId) {
+    const details = document.getElementById('details-' + obraId);
+    if (details.style.display === 'none') {
+        details.style.display = 'block';
+    } else {
+        details.style.display = 'none';
+    }
+}
+
+// Animación de medidores
+document.addEventListener('DOMContentLoaded', function() {
+    const meters = document.querySelectorAll('.meter-fill');
+    meters.forEach(meter => {
+        const width = meter.style.width;
+        meter.style.width = '0%';
+        setTimeout(() => {
+            meter.style.width = width;
+        }, 800);
+    });
+});
+
+// Actualización periódica
+setInterval(function() {
+    console.log('Verificando nuevas inspecciones...');
+}, 300000); // Cada 5 minutos
+</script>
+{% endblock %}

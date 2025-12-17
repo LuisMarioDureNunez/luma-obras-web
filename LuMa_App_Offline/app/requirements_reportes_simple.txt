@@ -1,0 +1,10 @@
+# Dependencias básicas para reportes
+reportlab
+xlsxwriter
+python-docx
+openpyxl
+pillow
+qrcode
+requests
+celery
+redis

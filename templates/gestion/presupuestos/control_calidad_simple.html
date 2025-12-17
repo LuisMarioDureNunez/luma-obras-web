@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4">
+                <i class="fas fa-award"></i> {{ titulo }}
+                <small class="text-muted">Normativas Paraguay</small>
+            </h1>
+        </div>
+    </div>
+
+    <!-- Estadísticas de Calidad -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.obras_certificadas_a }}</h3>
+                    <p><i class="fas fa-medal"></i> Certificación A</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.obras_certificadas_b }}</h3>
+                    <p><i class="fas fa-certificate"></i> Certificación B</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.obras_certificadas_c }}</h3>
+                    <p><i class="fas fa-exclamation-triangle"></i> Certificación C</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ stats_calidad.promedio_score|floatformat:1 }}</h3>
+                    <p><i class="fas fa-chart-line"></i> Score Promedio</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Controles de Calidad -->
+        <div class="col-lg-8">
+            <h3><i class="fas fa-clipboard-check"></i> Inspecciones de Calidad</h3>
+            
+            {% for control in controles_calidad %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-2 text-center">
+                            <div class="badge badge-{% if control.certificacion == 'A' %}success{% elif control.certificacion == 'B' %}warning{% else %}danger{% endif %} p-3">
+                                {{ control.certificacion }}
+                            </div>
+                            <small class="text-muted">Certificación</small>
+                            <div class="mt-2">
+                                <strong>{{ control.score_calidad }}/100</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-10">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5>{{ control.obra.nombre }}</h5>
+                                    <p class="text-muted">
+                                        <i class="fas fa-user"></i> Inspector: {{ control.inspector }}
+                                        <span class="ml-3">
+                                            <i class="fas fa-calendar"></i> {{ control.fecha_inspeccion }}
+                                        </span>
+                                    </p>
+                                    <p class="mb-2">{{ control.observaciones }}</p>
+                                </div>
+                                <div class="col-md-4 text-right">
+                                    <span class="badge badge-success badge-lg">{{ control.estado_general|title }}</span>
+                                    <div class="mt-2">
+                                        <button class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i> Ver Detalles
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Estándares y Herramientas -->
+        <div class="col-lg-4">
+            <!-- Estándares Paraguay -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-flag"></i> Estándares Paraguay 2024</h5>
+                </div>
+                <div class="card-body">
+                    {% for parametro, estandar in estandares_paraguay.items %}
+                    <div class="mb-3">
+                        <strong>{{ parametro|title }}</strong>
+                        <div class="d-flex justify-content-between">
+                            <small>Mín: {{ estandar.minimo }} {{ estandar.unidad }}</small>
+                            <small>Ópt: {{ estandar.optimo }} {{ estandar.unidad }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Herramientas de Control -->
+            <div class="card mt-3">
+                <div class="card-header bg-success text-white">
+                    <h5><i class="fas fa-tools"></i> Herramientas</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-outline-primary btn-block mb-2">
+                        <i class="fas fa-plus"></i> Nueva Inspección
+                    </button>
+                    <button class="btn btn-outline-success btn-block mb-2">
+                        <i class="fas fa-certificate"></i> Generar Certificado
+                    </button>
+                    <button class="btn btn-outline-info btn-block mb-2">
+                        <i class="fas fa-chart-bar"></i> Reporte de Calidad
+                    </button>
+                    <button class="btn btn-outline-warning btn-block">
+                        <i class="fas fa-file-export"></i> Exportar Datos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alertas de Calidad -->
+            <div class="card mt-3">
+                <div class="card-header bg-warning text-white">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Alertas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        <strong>Crítico:</strong> Una obra no cumple resistencia mínima de concreto.
+                    </div>
+                    <div class="alert alert-warning">
+                        <strong>Atención:</strong> 3 obras requieren re-inspección.
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Info:</strong> Nueva normativa vigente desde enero 2024.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

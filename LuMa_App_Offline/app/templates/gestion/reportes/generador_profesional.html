@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.report-generator {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px 0;
+}
+
+.generator-card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 20px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+    backdrop-filter: blur(20px);
+}
+
+.format-option {
+    background: white;
+    border: 2px solid #dee2e6;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 10px 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.format-option:hover {
+    border-color: #667eea;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+.format-option.selected {
+    border-color: #667eea;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.format-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+}
+
+.pdf-icon { color: #dc3545; }
+.excel-icon { color: #28a745; }
+.word-icon { color: #007bff; }
+
+.professional-data {
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.signature-preview {
+    border: 2px dashed #dee2e6;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    margin: 15px 0;
+    background: #f8f9fa;
+}
+
+.generate-btn {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    border: none;
+    border-radius: 25px;
+    padding: 15px 40px;
+    color: white;
+    font-weight: bold;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-generator">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h1 class="text-white display-4">
+                    <i class="fas fa-file-alt"></i> {{ titulo }}
+                    <small class="d-block text-white-50 mt-2">Con Firma Digital, Sello Profesional y Datos Completos</small>
+                </h1>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Generador -->
+            <div class="col-lg-8">
+                <div class="generator-card">
+                    <form method="post" id="reportForm">
+                        {% csrf_token %}
+                        
+                        <!-- Tipo de Reporte -->
+                        <h3><i class="fas fa-clipboard-list"></i> Seleccionar Tipo de Reporte</h3>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="tipo_reporte" value="presupuesto_completo" id="tipo1" checked>
+                                    <label class="form-check-label" for="tipo1">
+                                        <strong>📊 Reporte Completo de Presupuestos</strong><br>
+                                        <small class="text-muted">Incluye todos los presupuestos con análisis financiero</small>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="tipo_reporte" value="obra_detallada" id="tipo2">
+                                    <label class="form-check-label" for="tipo2">
+                                        <strong>🏗️ Reporte Detallado de Obras</strong><br>
+                                        <small class="text-muted">Estado de obras con cronogramas y avances</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="tipo_reporte" value="inventario_materiales" id="tipo3">
+                                    <label class="form-check-label" for="tipo3">
+                                        <strong>📦 Inventario de Materiales</strong><br>
+                                        <small class="text-muted">Stock, precios y valorización de inventario</small>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="tipo_reporte" value="estado_financiero" id="tipo4">
+                                    <label class="form-check-label" for="tipo4">
+                                        <strong>💰 Estado Financiero</strong><br>
+                                        <small class="text-muted">Balance, flujo de caja y rentabilidad</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Formato de Exportación -->
+                        <h3 class="mt-4"><i class="fas fa-download"></i> Formato de Exportación</h3>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="format-option" data-format="pdf">
+                                    <div class="text-center">
+                                        <i class="fas fa-file-pdf format-icon pdf-icon"></i>
+                                        <h5>PDF Profesional</h5>
+                                        <p>Documento con diseño profesional, gráficos y firma digital</p>
+                                        {% if not pdf_disponible %}
+                                        <small class="text-danger">Requiere: pip install reportlab</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="format-option" data-format="excel">
+                                    <div class="text-center">
+                                        <i class="fas fa-file-excel format-icon excel-icon"></i>
+                                        <h5>Excel Avanzado</h5>
+                                        <p>Hoja de cálculo con fórmulas, gráficos y formato profesional</p>
+                                        {% if not excel_disponible %}
+                                        <small class="text-danger">Requiere: pip install openpyxl</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="format-option" data-format="word">
+                                    <div class="text-center">
+                                        <i class="fas fa-file-word format-icon word-icon"></i>
+                                        <h5>Word Profesional</h5>
+                                        <p>Documento editable con formato corporativo y tablas</p>
+                                        {% if not word_disponible %}
+                                        <small class="text-danger">Requiere: pip install python-docx</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <input type="hidden" name="formato" id="formato_seleccionado" value="pdf">
+
+                        <!-- Opciones de Firma y Sello -->
+                        <h3 class="mt-4"><i class="fas fa-signature"></i> Firma y Sello Profesional</h3>
+                        <div class="professional-data">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="incluir_firma" id="incluir_firma" checked>
+                                        <label class="form-check-label" for="incluir_firma">
+                                            <strong>Incluir Firma Digital</strong><br>
+                                            <small class="text-muted">Nombre completo, cédula y datos profesionales</small>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="incluir_sello" id="incluir_sello" checked>
+                                        <label class="form-check-label" for="incluir_sello">
+                                            <strong>Incluir Sello Profesional</strong><br>
+                                            <small class="text-muted">Matrícula profesional y RUC</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Preview de firma -->
+                            <div id="signature_preview" class="signature-preview">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <strong>FIRMA DEL PROFESIONAL</strong><br><br>
+                                        _________________________<br>
+                                        {{ user.get_full_name|default:user.username }}<br>
+                                        C.I.: {{ user.cedula|default:"1.234.567" }}
+                                    </div>
+                                    <div class="col-6">
+                                        <strong>SELLO PROFESIONAL</strong><br><br>
+                                        🔘 SELLO OFICIAL<br>
+                                        Mat. Prof.: {{ user.matricula_profesional|default:"MP-12345" }}<br>
+                                        RUC: {{ user.ruc|default:"1234567-8" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botón Generar -->
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn generate-btn btn-lg">
+                                <i class="fas fa-file-download"></i> GENERAR REPORTE PROFESIONAL
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Información del Usuario -->
+            <div class="col-lg-4">
+                <div class="generator-card">
+                    <h4><i class="fas fa-user-tie"></i> Datos Profesionales</h4>
+                    <div class="professional-data">
+                        <p><strong>Nombre:</strong> {{ user.get_full_name|default:user.username }}</p>
+                        <p><strong>Usuario:</strong> {{ user.username }}</p>
+                        <p><strong>Email:</strong> {{ user.email }}</p>
+                        <p><strong>Rol:</strong> 
+                            {% if user.es_administrador %}
+                                👑 Administrador
+                            {% elif user.rol == 'constructor' %}
+                                👷 Constructor
+                            {% else %}
+                                👤 {{ user.rol|title }}
+                            {% endif %}
+                        </p>
+                        <p><strong>Miembro desde:</strong> {{ user.date_joined|date:"d/m/Y" }}</p>
+                        
+                        <hr>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> 
+                            Los datos profesionales se pueden actualizar en el perfil de usuario.
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Estadísticas Rápidas -->
+                <div class="generator-card">
+                    <h4><i class="fas fa-chart-bar"></i> Estadísticas</h4>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h3 class="text-primary">{{ user.obras_como_cliente.count|default:0 }}</h3>
+                            <small>Obras</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="text-success">{{ user.presupuestos_como_cliente.count|default:0 }}</h3>
+                            <small>Presupuestos</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formatos Disponibles -->
+                <div class="generator-card">
+                    <h4><i class="fas fa-download"></i> Formatos</h4>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-file-pdf text-danger"></i> 
+                            <strong>PDF:</strong> 
+                            {% if pdf_disponible %}
+                                <span class="badge badge-success">Disponible</span>
+                            {% else %}
+                                <span class="badge badge-warning">Instalar reportlab</span>
+                            {% endif %}
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-file-excel text-success"></i> 
+                            <strong>Excel:</strong> 
+                            {% if excel_disponible %}
+                                <span class="badge badge-success">Disponible</span>
+                            {% else %}
+                                <span class="badge badge-warning">Instalar openpyxl</span>
+                            {% endif %}
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-file-word text-primary"></i> 
+                            <strong>Word:</strong> 
+                            {% if word_disponible %}
+                                <span class="badge badge-success">Disponible</span>
+                            {% else %}
+                                <span class="badge badge-warning">Instalar python-docx</span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Instrucciones -->
+                <div class="generator-card">
+                    <h5><i class="fas fa-lightbulb"></i> Instrucciones</h5>
+                    <ol>
+                        <li>Selecciona el tipo de reporte</li>
+                        <li>Elige el formato de exportación</li>
+                        <li>Configura firma y sello</li>
+                        <li>Genera el reporte profesional</li>
+                    </ol>
+                    
+                    <div class="alert alert-info mt-3">
+                        <small>
+                            <i class="fas fa-shield-alt"></i> 
+                            Todos los reportes incluyen datos profesionales completos y son válidos para presentación oficial.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Selección de formato
+document.querySelectorAll('.format-option').forEach(option => {
+    option.addEventListener('click', function() {
+        // Remover selección anterior
+        document.querySelectorAll('.format-option').forEach(opt => opt.classList.remove('selected'));
+        
+        // Seleccionar actual
+        this.classList.add('selected');
+        
+        // Actualizar input hidden
+        const formato = this.getAttribute('data-format');
+        document.getElementById('formato_seleccionado').value = formato;
+    });
+});
+
+// Preview de firma y sello
+document.getElementById('incluir_firma').addEventListener('change', updatePreview);
+document.getElementById('incluir_sello').addEventListener('change', updatePreview);
+
+function updatePreview() {
+    const incluirFirma = document.getElementById('incluir_firma').checked;
+    const incluirSello = document.getElementById('incluir_sello').checked;
+    const preview = document.getElementById('signature_preview');
+    
+    if (!incluirFirma && !incluirSello) {
+        preview.style.display = 'none';
+        return;
+    }
+    
+    preview.style.display = 'block';
+    
+    let content = '<div class="row">';
+    
+    if (incluirFirma) {
+        content += `
+            <div class="col-6">
+                <strong>FIRMA DEL PROFESIONAL</strong><br><br>
+                _________________________<br>
+                {{ user.get_full_name|default:user.username }}<br>
+                C.I.: {{ user.cedula|default:"1.234.567" }}
+            </div>
+        `;
+    }
+    
+    if (incluirSello) {
+        content += `
+            <div class="col-6">
+                <strong>SELLO PROFESIONAL</strong><br><br>
+                🔘 SELLO OFICIAL<br>
+                Mat. Prof.: {{ user.matricula_profesional|default:"MP-12345" }}<br>
+                RUC: {{ user.ruc|default:"1234567-8" }}
+            </div>
+        `;
+    }
+    
+    content += '</div>';
+    preview.innerHTML = content;
+}
+
+// Form submission con loading
+document.getElementById('reportForm').addEventListener('submit', function(e) {
+    const btn = document.querySelector('.generate-btn');
+    const originalText = btn.innerHTML;
+    
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> GENERANDO REPORTE...';
+    btn.disabled = true;
+    
+    // Restaurar botón después de 5 segundos
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }, 5000);
+});
+
+// Inicializar
+document.addEventListener('DOMContentLoaded', function() {
+    // Seleccionar PDF por defecto
+    document.querySelector('.format-option[data-format="pdf"]').classList.add('selected');
+    updatePreview();
+});
+</script>
+{% endblock %}

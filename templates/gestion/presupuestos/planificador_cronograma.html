@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - LuMa Obras{% endblock %}
+
+{% block extra_css %}
+<style>
+.timeline-container {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+.phase-timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.phase-timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #667eea, #764ba2);
+}
+
+.phase-item {
+    position: relative;
+    margin-bottom: 25px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border-left: 4px solid #667eea;
+}
+
+.phase-item::before {
+    content: '';
+    position: absolute;
+    left: -23px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    background: #667eea;
+    border-radius: 50%;
+    border: 3px solid white;
+}
+
+.phase-completed::before {
+    background: #28a745;
+}
+
+.phase-current::before {
+    background: #ffc107;
+    animation: pulse 2s infinite;
+}
+
+.progress-bar-custom {
+    height: 8px;
+    border-radius: 4px;
+    background: #e9ecef;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+.alert-card {
+    background: white;
+    border-left: 5px solid;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.alert-retraso { border-left-color: #dc3545; }
+.alert-adelanto { border-left-color: #28a745; }
+.alert-normal { border-left-color: #17a2b8; }
+
+.obra-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 25px rgba(0,0,0,0.1);
+}
+
+.gantt-chart {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+}
+
+.gantt-bar {
+    height: 20px;
+    border-radius: 10px;
+    margin: 5px 0;
+    position: relative;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4">
+                <i class="fas fa-calendar-alt"></i> {{ titulo }}
+                <small class="text-muted">Gestión Inteligente</small>
+            </h1>
+        </div>
+    </div>
+
+    <!-- Estadísticas Generales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ obras_activas }}</h3>
+                    <p><i class="fas fa-building"></i> Obras Activas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3>{{ alertas|length }}</h3>
+                    <p><i class="fas fa-exclamation-triangle"></i> Alertas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>87%</h3>
+                    <p><i class="fas fa-chart-line"></i> Eficiencia</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3>15</h3>
+                    <p><i class="fas fa-clock"></i> Días Promedio</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Cronogramas de Obras -->
+        <div class="col-lg-8">
+            <h3><i class="fas fa-tasks"></i> Cronogramas Activos</h3>
+            
+            {% for cronograma in cronogramas %}
+            <div class="obra-card">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h4>{{ cronograma.obra.nombre }}</h4>
+                        <p class="text-muted">
+                            <i class="fas fa-map-marker-alt"></i> {{ cronograma.obra.ubicacion }}
+                            <span class="ml-3">
+                                <i class="fas fa-calendar"></i> {{ cronograma.duracion_total }} días
+                            </span>
+                        </p>
+                        
+                        <!-- Progreso General -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <small>Progreso General</small>
+                                <small>{{ cronograma.progreso_actual }}%</small>
+                            </div>
+                            <div class="progress-bar-custom">
+                                <div class="progress-fill" style="width: {{ cronograma.progreso_actual }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-right">
+                        <span class="badge badge-{{ cronograma.obra.estado }} badge-lg">
+                            {{ cronograma.obra.get_estado_display }}
+                        </span>
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="toggleTimeline('{{ cronograma.obra.id }}')">
+                                <i class="fas fa-eye"></i> Ver Cronograma
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Timeline de Fases (Oculto por defecto) -->
+                <div id="timeline-{{ cronograma.obra.id }}" class="timeline-container mt-3" style="display: none;">
+                    <h5><i class="fas fa-list-ol"></i> Fases del Proyecto</h5>
+                    <div class="phase-timeline">
+                        {% for fase in cronograma.fases %}
+                        <div class="phase-item {% if forloop.counter <= 3 %}phase-completed{% elif forloop.counter == 4 %}phase-current{% endif %}">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>{{ fase.nombre }}</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        {{ fase.fecha_inicio|date:"d/m/Y" }} - {{ fase.fecha_fin|date:"d/m/Y" }}
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    <span class="badge badge-info">{{ fase.porcentaje }}%</span>
+                                    <br>
+                                    <small>{{ fase.dias }} días</small>
+                                </div>
+                                <div class="col-md-3">
+                                    {% if forloop.counter <= 3 %}
+                                        <span class="badge badge-success">Completado</span>
+                                    {% elif forloop.counter == 4 %}
+                                        <span class="badge badge-warning">En Proceso</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">Pendiente</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Alertas y Herramientas -->
+        <div class="col-lg-4">
+            <!-- Alertas de Cronograma -->
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5><i class="fas fa-bell"></i> Alertas de Cronograma</h5>
+                </div>
+                <div class="card-body">
+                    {% for alerta in alertas %}
+                    <div class="alert-card alert-{{ alerta.tipo }}">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ alerta.obra.nombre }}</strong>
+                                <p class="mb-0">{{ alerta.mensaje }}</p>
+                            </div>
+                            <div>
+                                {% if alerta.tipo == 'retraso' %}
+                                    <i class="fas fa-exclamation-triangle text-danger"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle text-info"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> Todas las obras están en cronograma.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Herramientas de Planificación -->
+            <div class="card mt-3">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-tools"></i> Herramientas</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-outline-primary btn-block mb-2">
+                        <i class="fas fa-plus"></i> Nueva Obra
+                    </button>
+                    <button class="btn btn-outline-success btn-block mb-2">
+                        <i class="fas fa-calendar-plus"></i> Programar Fase
+                    </button>
+                    <button class="btn btn-outline-info btn-block mb-2">
+                        <i class="fas fa-chart-gantt"></i> Vista Gantt
+                    </button>
+                    <button class="btn btn-outline-warning btn-block">
+                        <i class="fas fa-file-export"></i> Exportar Cronograma
+                    </button>
+                </div>
+            </div>
+
+            <!-- Estadísticas Rápidas -->
+            <div class="card mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="fas fa-chart-pie"></i> Estadísticas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h4 class="text-success">85%</h4>
+                            <small>Obras a Tiempo</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-primary">12</h4>
+                            <small>Días Promedio</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h4 class="text-warning">3</h4>
+                            <small>Con Retraso</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-info">7</h4>
+                            <small>Adelantadas</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Predicciones IA -->
+            <div class="card mt-3" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                <div class="card-header" style="background: transparent; border: none;">
+                    <h5><i class="fas fa-robot"></i> Predicciones IA</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Fecha Estimada de Finalización:</strong>
+                        <div>15 de Marzo, 2024</div>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Probabilidad de Retraso:</strong>
+                        <div>23% <small>(Bajo riesgo)</small></div>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Recursos Críticos:</strong>
+                        <div>Mano de obra especializada</div>
+                    </div>
+                    <div class="alert alert-light text-dark">
+                        <small>
+                            <strong>Recomendación:</strong> Incrementar equipo de acabados para cumplir cronograma.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleTimeline(obraId) {
+    const timeline = document.getElementById('timeline-' + obraId);
+    if (timeline.style.display === 'none') {
+        timeline.style.display = 'block';
+    } else {
+        timeline.style.display = 'none';
+    }
+}
+
+// Animación de barras de progreso
+document.addEventListener('DOMContentLoaded', function() {
+    const progressBars = document.querySelectorAll('.progress-fill');
+    progressBars.forEach(bar => {
+        const width = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => {
+            bar.style.width = width;
+        }, 500);
+    });
+});
+
+// Actualización en tiempo real
+setInterval(function() {
+    // Aquí iría la lógica para actualizar el progreso en tiempo real
+    console.log('Actualizando cronogramas...');
+}, 60000); // Cada minuto
+</script>
+{% endblock %}
